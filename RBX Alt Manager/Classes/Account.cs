@@ -91,7 +91,28 @@ namespace RBX_Alt_Manager
         public Account(string Cookie, string AccountJSON = null)
         {
             SecurityToken = Cookie;
-            
+
+            if (AccountJSON == null)
+            {
+                // Validate through users.roblox.com first: www.roblox.com is blocked by some ISPs (e.g. in Vietnam),
+                // while the API hosts are not, so accounts can be added without a VPN.
+                RestResponse UserResponse = AccountManager.UsersClient.Execute(MakeRequest("v1/users/authenticated", Method.Get));
+
+                if (UserResponse.IsSuccessful && !string.IsNullOrEmpty(UserResponse.Content) && Utilities.TryParseJson(UserResponse.Content, out JObject User) && User["id"] != null && User["name"] != null)
+                {
+                    Username = User["name"].Value<string>();
+                    UserID = User["id"].Value<long>();
+
+                    Valid = true;
+
+                    LastUse = DateTime.Now;
+
+                    AccountManager.LastValidAccount = this;
+
+                    return;
+                }
+            }
+
             AccountJSON ??= AccountManager.MainClient.Execute(MakeRequest("my/account/json", Method.Get)).Content;
 
             if (!string.IsNullOrEmpty(AccountJSON) && Utilities.TryParseJson(AccountJSON, out AccountJson Data))
@@ -109,6 +130,37 @@ namespace RBX_Alt_Manager
 
         public RestRequest MakeRequest(string url, Method method = Method.Get) => new RestRequest(url, method).AddCookie(".ROBLOSECURITY", SecurityToken, "/", ".roblox.com");
 
+        /// <summary>
+        /// Roblox occasionally sends a replacement .ROBLOSECURITY via Set-Cookie and later rejects the old value (401).
+        /// Store the new value whenever one arrives so saved sessions keep working.
+        /// </summary>
+        public void UpdateRotatedCookie(RestResponse response)
+        {
+            try
+            {
+                string NewToken = response?.Cookies?[".ROBLOSECURITY"]?.Value;
+
+                if (string.IsNullOrEmpty(NewToken) || NewToken == SecurityToken) return;
+
+                Program.Logger.Info($"Roblox issued a new session cookie for {Username}, saving it");
+
+                SecurityToken = NewToken;
+                AccountManager.SaveAccounts(true);
+            }
+            catch (Exception x) { Program.Logger.Error($"Failed to store rotated cookie for {Username}: {x}"); }
+        }
+
+        /// <summary>Turns a failed CSRF/auth response into a message that says what actually went wrong.</summary>
+        public static string SessionErrorMessage(string Details)
+        {
+            if (Details != null && Details.StartsWith("[401"))
+                return "ERROR: Roblox rejected this account's login (401 Unauthorized).\n" +
+                       "The session was probably created on a different network or country than the one you are on now (for example VPN on vs. off), or it has expired.\n" +
+                       "Log in to the account again (Add Account) on the network you play from. Re-adding keeps its alias and description.\n" + Details;
+
+            return $"ERROR: Could not get a session token from Roblox (network problem or rate limit). Try again.\n{Details}";
+        }
+
         public bool GetAuthTicket(out string Ticket)
         {
             Ticket = string.Empty;
@@ -118,6 +170,8 @@ namespace RBX_Alt_Manager
             RestRequest request = MakeRequest("/v1/authentication-ticket/", Method.Post).AddHeader("X-CSRF-TOKEN", Token).AddHeader("Referer", "https://www.roblox.com/games/4924922222/Brookhaven-RP");
 
             RestResponse response = AccountManager.AuthClient.Execute(request);
+
+            UpdateRotatedCookie(response);
 
             Parameter TicketHeader = response.Headers.FirstOrDefault(x => x.Name == "rbx-authentication-ticket");
 
@@ -136,6 +190,8 @@ namespace RBX_Alt_Manager
             RestRequest request = MakeRequest("v1/authentication-ticket/", Method.Post).AddHeader("Referer", "https://www.roblox.com/games/4924922222/Brookhaven-RP");
 
             RestResponse response = AccountManager.AuthClient.Execute(request);
+
+            UpdateRotatedCookie(response);
 
             if (response.StatusCode != HttpStatusCode.Forbidden)
             {
@@ -513,7 +569,7 @@ namespace RBX_Alt_Manager
 
             try { ClientSettingsPatcher.PatchSettings(); } catch (Exception Ex) { Program.Logger.Error($"Failed to patch ClientAppSettings: {Ex}"); }
 
-            if (!GetCSRFToken(out string Token)) return $"ERROR: Account Session Expired, re-add the account or try again. (Invalid X-CSRF-Token)\n{Token}";
+            if (!GetCSRFToken(out string Token)) return SessionErrorMessage(Token);
 
             if (AccountManager.ShuffleJobID && string.IsNullOrEmpty(JobID))
                 JobID = await Utilities.GetRandomJobId(PlaceID);
@@ -720,7 +776,7 @@ namespace RBX_Alt_Manager
         {
             Successful = false;
 
-            if (!GetCSRFToken(out string Token)) return $"ERROR: Account Session Expired, re-add the account or try again. (Invalid X-CSRF-Token)\n{Token}";
+            if (!GetCSRFToken(out string Token)) return SessionErrorMessage(Token);
 
             if (string.IsNullOrEmpty(Token))
                 return "ERROR: Account Session Expired, re-add the account or try again. (Invalid X-CSRF-Token)";
