@@ -7,6 +7,46 @@
 [![Download zip](https://custom-icon-badges.herokuapp.com/badge/-Download-blue?style=for-the-badge&logo=download&logoColor=white "Download")](https://github.com/ic3w0lf22/Roblox-Account-Manager/releases/download/3.6.1/Roblox.Account.Manager.3.6.1.zip)
 <!-- END LATEST DOWNLOAD BUTTON -->
 
+> [!IMPORTANT]
+> **This is an unofficial fork** with fixes for countries where `www.roblox.com` is blocked by internet providers (for example Vietnam).
+> It is not affiliated with the original author. **Download this fork's build from [Releases](https://github.com/Xx-Pumpkin-xX/Roblox-Account-Manager/releases/latest)**, not with the download button above.
+
+## Fork notes: using RAM where the Roblox website is blocked
+
+### What this fork changes
+- **Accounts can be added without a VPN.** The original RAM checks a new account through `www.roblox.com`. This fork checks it through `users.roblox.com`, which is not blocked, and only falls back to `www` if that fails.
+- **New session cookies are saved.** Roblox sometimes sends a replacement `.ROBLOSECURITY` cookie and later rejects the old one. RAM now stores the new one, so accounts stay logged in longer.
+- **A clearer error when a login is rejected.** Instead of `Invalid X-CSRF-Token`, a 401 now explains that the session belongs to another network or has expired.
+- **Fixed a bug** that skipped about 1 in 30 saves of `AccountData.json`.
+- **Fixed the build:** `packages.config` asked for the wrong CefSharp version, so a fresh clone could not build.
+
+### Why accounts break when you switch between VPN and no VPN
+In some countries, internet providers block only the Roblox **website** (`www.roblox.com`). The API servers used for logging in and joining games (`auth`, `users`, `gamejoin`) still work.
+
+Roblox ties each login session to the network or country it was **created** on. When that session is later used from another country, Roblox can **end it on the spot**, and turning the VPN back on does not bring it back. So:
+
+- An account logged in **through a VPN** stops working (and its session is ended) as soon as RAM uses it **without** the VPN.
+- An account logged in **without a VPN** keeps working without one. This fork lets you log in that way.
+
+### How to add an account
+1. **Turn your VPN on.** Click **Add Account** and wait until the Roblox login page has fully loaded. The page itself is what's blocked, so it needs the VPN to load.
+2. **Turn your VPN off.** Then type your username and password and click **Log In**. Solve the captcha if one appears.
+3. The account appears in the list. With the VPN still off, click **Join Server** to check that it works.
+
+Already have the account in RAM? You don't need to remove it. Logging in again replaces its cookie and keeps its alias, description and settings.
+
+### Rules after that
+- **Always run RAM with the VPN off.** Using these accounts through a VPN can end their sessions, the same way as above but in reverse.
+- **Don't let your VPN connect automatically** when Windows starts while RAM is open.
+- Only turn the VPN on for the few seconds the login page needs to load when you add an account.
+- If an account shows **"Roblox rejected this account's login (401)"**, add it again using the steps above.
+- **Click "No" if RAM offers to update.** The updater still downloads the original version, which doesn't have these fixes.
+
+### Things to know
+- Roblox sets your **account location** automatically, partly from the IP addresses you play from. Accounts used without a VPN may end up registered in your real country. That can limit which games and chat features are available to them, because Roblox blocks some games in some countries.
+- These fixes only help when the website alone is blocked. If your provider also blocks `auth.roblox.com` or `gamejoin.roblox.com`, this won't work.
+- Check your country's laws and Roblox's Terms of Use for whether VPN use is allowed where you live.
+
 [Click here to view Roblox Account Manager features](https://github.com/ic3w0lf22/Roblox-Account-Manager/blob/master/README.md#features)
 
 # Roblox Account Manager
