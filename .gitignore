@@ -332,3 +332,6 @@ __pycache__/
 *.xsd.cs
 
 # OpenCover UI anal
+# Fork release packaging
+dist/
+nuget.exe

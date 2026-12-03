@@ -1,0 +1,73 @@
+ROBLOX ACCOUNT MANAGER - unofficial fork for countries where roblox.com is blocked
+==================================================================================
+
+Source code and updates: https://github.com/Xx-Pumpkin-xX/Roblox-Account-Manager
+This is NOT the official version and is not affiliated with the original author.
+
+
+WHO IS THIS FOR
+---------------
+People whose internet provider blocks the Roblox WEBSITE (www.roblox.com), for
+example in Vietnam, while the Roblox app still works without a VPN.
+
+In that situation the original RAM breaks with:
+  "Account Session Expired ... (Invalid X-CSRF-Token)  [401 Unauthorized]"
+
+Why: Roblox ties every login to the network/country it was created on. If you
+log in through a VPN and later use the account without it, Roblox ends the
+session immediately, and turning the VPN back on does NOT fix it.
+
+This version lets you log in WITHOUT the VPN, so the account keeps working
+without one.
+
+
+HOW TO ADD AN ACCOUNT
+---------------------
+1. Turn your VPN ON.
+   Click "Add Account" and wait until the Roblox login page has fully loaded.
+   (The page itself is what's blocked, so it needs the VPN to load.)
+
+2. Turn your VPN OFF.
+   Now type your username and password and click "Log In".
+   Solve the captcha if one appears.
+
+3. With the VPN still OFF, select the account and click "Join Server"
+   to check that it works.
+
+Account already in the list? You don't need to remove it. Logging in again
+replaces its login and keeps its alias, description and settings.
+
+
+RULES AFTER THAT
+----------------
+- ALWAYS run RAM with your VPN OFF. Using these accounts through a VPN can
+  end their sessions (the same problem in reverse).
+- Don't let your VPN auto-connect when Windows starts.
+- Only turn the VPN on for the few seconds the login page needs to load.
+- If an account says "Roblox rejected this account's login (401)",
+  just add it again with the steps above.
+- If RAM asks to UPDATE, click NO. The updater downloads the original
+  version, which doesn't have these fixes.
+
+
+MOVING FROM ANOTHER RAM VERSION
+-------------------------------
+Close your old RAM, then copy these files from its folder into this folder:
+  AccountData.json
+  RAMSettings.ini
+Keep your old folder as a backup.
+
+NEVER send anyone your AccountData.json. It contains the logins of all
+your accounts.
+
+
+GOOD TO KNOW
+------------
+- Roblox sets your account's location partly from the IP addresses you play
+  from. Accounts used without a VPN may become registered in your real
+  country, which can limit which games and chat features they can use.
+- This only works if your provider blocks just the website. If the Roblox
+  app itself doesn't work without a VPN, this won't help.
+- Check your country's laws and Roblox's Terms of Use on VPN use.
+
+License: GNU GPL v3 (see LICENSE).
